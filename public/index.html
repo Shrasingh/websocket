@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Chat App</title>
+
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 700px;
+        margin: 20px auto;
+        padding: 0 10px;
+      }
+
+      #messages {
+        border: 1px solid #ddd;
+        padding: 10px;
+        min-height: 200px;
+        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      /* LEFT bubble (Others) */
+      .bubble-left {
+        align-self: flex-start;
+        background: #eeeeee;
+        padding: 10px 14px;
+        border-radius: 14px;
+        max-width: 60%;
+      }
+
+      /* RIGHT bubble (You) */
+      .bubble-right {
+        align-self: flex-end;
+        background: #4f8ef7;
+        color: white;
+        padding: 10px 14px;
+        border-radius: 14px;
+        max-width: 60%;
+      }
+
+      #controls {
+        margin-top: 12px;
+        display: flex;
+        gap: 10px;
+      }
+
+      input {
+        flex: 1;
+        padding: 10px;
+        font-size: 16px;
+      }
+
+      button {
+        padding: 10px 16px;
+        font-size: 16px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h2>Chat Room</h2>
+
+    <div id="messages"></div>
+
+    <div id="controls">
+      <input type="text" id="message" placeholder="Enter message..." />
+      <button id="sendBtn">Send</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const socket = io();
+
+      const messagesDiv = document.getElementById("messages");
+      const messageInput = document.getElementById("message");
+      const sendBtn = document.getElementById("sendBtn");
+
+      // Append message with bubble style
+      function addMessage(text, senderId) {
+        const div = document.createElement("div");
+
+        if (senderId === socket.id) {
+          // ME -> show on right
+          div.className = "bubble-right";
+        } else {
+          // OTHERS -> show on left
+          div.className = "bubble-left";
+        }
+
+        div.innerText = text;
+        messagesDiv.appendChild(div);
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      }
+
+      // When server broadcasts a message
+      socket.on("message", (data) => {
+        addMessage(data.text, data.senderId);
+      });
+
+      function sendMessage() {
+        const text = messageInput.value.trim();
+        if (!text) return;
+
+        // Send to server with sender ID
+        socket.emit("user-message", {
+          text,
+          senderId: socket.id,
+        });
+
+        messageInput.value = "";
+      }
+
+      sendBtn.addEventListener("click", sendMessage);
+
+      messageInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") sendMessage();
+      });
+    </script>
+  </body>
+</html>
